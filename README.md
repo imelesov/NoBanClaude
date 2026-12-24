@@ -42,6 +42,9 @@ python noban.py
 
 Окно не закрывай, можно свернуть. Остановить — Ctrl+C.
 
+<img width="1108" height="700" alt="image" src="https://github.com/user-attachments/assets/1103f6c4-1b7c-4bda-8527-b18ef46157b5" />
+
+
 ## Что делает
 
 - Раз в полсекунды проверяет, активен ли VPN.
@@ -56,6 +59,6 @@ python noban.py
 
 ## Связь
 
-Telegram: [@melesovcrmp](https://t.me/melesovcrmp)
+Telegram: [@melesov](https://t.me/melesov)
 
 by melesov
