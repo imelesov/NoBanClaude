@@ -1,12 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-NoBanClaude 1.0 by melesov
-Защита аккаунта Claude от отключения VPN.
-
-Запуск:  python noban.py
-Windows 10 / 11, Python 3.8+
-"""
-
 import ctypes
 from ctypes import wintypes
 import glob
@@ -24,10 +15,6 @@ try:
 except Exception:
     pass
 
-
-# ============================================================
-#  Консоль и цвета
-# ============================================================
 
 STD_OUTPUT_HANDLE = -11
 COLORS = {
@@ -120,17 +107,13 @@ def print_footer():
     ok(line)
 
 
-# ============================================================
-#  Определение VPN (WinAPI GetAdaptersAddresses)
-# ============================================================
-
 AF_INET = 2
 ERROR_SUCCESS = 0
 ERROR_BUFFER_OVERFLOW = 111
 IF_OPER_STATUS_UP = 1
 IF_TYPE_SOFTWARE_LOOPBACK = 24
 IF_TYPE_PPP = 23
-GAA_FLAGS = 0x0002 | 0x0004 | 0x0008  # skip anycast / multicast / dns
+GAA_FLAGS = 0x0002 | 0x0004 | 0x0008
 
 VPN_PATTERN = re.compile(
     r'(vpn|wintun|wireguard|openvpn|hiddify|happ|incy|sing-box|xray|tun\d'
@@ -212,7 +195,6 @@ def _sockaddr_to_ipv4(ptr):
 
 
 def get_adapters():
-    """Список сетевых адаптеров: имя, описание, тип, статус, IPv4-адреса."""
     result = []
     try:
         size = wintypes.ULONG(32768)
@@ -258,7 +240,6 @@ def is_vpn_label(label):
 
 
 def get_vpn_status():
-    """Возвращает (активен_ли_VPN, список_имён_активных_VPN_адаптеров)."""
     names = []
     for a in get_adapters():
         if a['status'] != IF_OPER_STATUS_UP:
@@ -297,10 +278,6 @@ def is_local_proxy_enabled():
         pass
     return False
 
-
-# ============================================================
-#  Процессы Windows (Toolhelp32 + QueryFullProcessImageNameW)
-# ============================================================
 
 TH32CS_SNAPPROCESS = 0x00000002
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
@@ -342,7 +319,6 @@ kernel32.TerminateProcess.restype = wintypes.BOOL
 
 
 def list_processes():
-    """Список (pid, имя_файла) всех процессов."""
     result = []
     try:
         snap = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
@@ -413,7 +389,6 @@ def running_claude_paths():
 
 
 def get_claude_processes(mode, exe_path):
-    """Процессы claude.exe, относящиеся к выбранной программе."""
     target = normalize_path(exe_path)
     result = []
     for pid, name in list_processes():
@@ -470,20 +445,14 @@ def stop_claude_processes(mode, exe_path):
     return killed, len(still)
 
 
-# ============================================================
-#  Поиск установленных программ
-# ============================================================
-
 def get_desktop_exe_candidates():
     cands = []
 
-    # 1) Если Claude Desktop уже запущен — берём путь у процесса
     for p in running_claude_paths():
         low = normalize_path(p)
         if '\\windowsapps\\claude_' in low and low.endswith('\\app\\claude.exe'):
             cands.append(p)
 
-    # 2) MSIX-пакет (Microsoft Store / установщик .msix)
     roots = []
     for env_name in ('ProgramFiles', 'ProgramW6432'):
         v = os.environ.get(env_name)
@@ -497,7 +466,6 @@ def get_desktop_exe_candidates():
         except Exception:
             pass
 
-    # 3) Обычная установка / старые версии
     la = os.environ.get('LOCALAPPDATA', '')
     if la:
         cands += [
@@ -535,7 +503,6 @@ def get_desktop_exe_candidates():
 def get_code_exe_candidates():
     cands = []
 
-    # 1) Команда claude в PATH (npm / native установка)
     for name in ('claude.exe', 'claude.cmd', 'claude.ps1', 'claude'):
         try:
             p = shutil.which(name)
@@ -549,7 +516,6 @@ def get_code_exe_candidates():
             d = os.path.dirname(p)
             cands.append(os.path.join(d, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe'))
 
-    # 2) Стандартные места установки
     appdata = os.environ.get('APPDATA')
     if appdata:
         cands.append(os.path.join(
@@ -564,7 +530,6 @@ def get_code_exe_candidates():
         cands.append(os.path.join(la, 'Programs', 'claude', 'claude.exe'))
         cands.append(os.path.join(la, 'Programs', 'Claude', 'Claude.exe'))
 
-    # 3) Если Claude Code уже запущен — берём путь у процесса
     for p in running_claude_paths():
         low = normalize_path(p)
         if '@anthropic-ai\\claude-code\\' in low or low.endswith('\\.local\\bin\\claude.exe'):
@@ -643,10 +608,6 @@ def resolve_manual_path(mode):
         bad('Файл не найден: ' + p)
         print('Попробуйте ещё раз или нажмите Enter, чтобы выйти.')
 
-
-# ============================================================
-#  Основной сценарий
-# ============================================================
 
 def main():
     if sys.stdout.isatty():
